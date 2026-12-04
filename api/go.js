@@ -3,7 +3,7 @@ const HOJA = "Link";
 const CELDA = "B1:B1";
 
 // Clave compartida con el Apps Script de Chronos (variable de entorno RESOLVER_KEY en Vercel;
-// si no está cargada se usa esta).
+// si no está cargada se usa esta). Tiene que ser IGUAL a CLAVE_RESOLVER_ del Apps Script.
 const CLAVE = process.env.RESOLVER_KEY || "code&cruve-chronos-2026";
 
 let cache = { url: "", t: 0 };
@@ -18,6 +18,29 @@ async function obtenerBase() {
   if (!m) throw new Error("No se encontró el enlace en la celda");
   cache = { url: m[0], t: Date.now() };
   return m[0];
+}
+
+// Devuelve una página a pantalla completa con la app dentro de un iframe.
+// "camera" es necesario para que el escáner de QR pueda usar la cámara dentro del iframe.
+function paginaIframe(res, destino) {
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chronos</title>
+  <style>
+    html, body { margin:0; height:100%; overflow:hidden; }
+    iframe { width:100%; height:100%; border:0; display:block; }
+  </style>
+</head>
+<body>
+  <iframe src="${destino.replace(/"/g, "&quot;")}" allow="camera *; microphone *; clipboard-write; clipboard-read; fullscreen"></iframe>
+</body>
+</html>`;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  return res.status(200).send(html);
 }
 
 module.exports = async (req, res) => {
@@ -47,7 +70,7 @@ module.exports = async (req, res) => {
         if (t && !t.startsWith("<")) lic = t;
       } catch (err) {}
     }
-    return res.redirect(302, `${BASE}?pase=${encodeURIComponent(comercio)}&lic=${encodeURIComponent(lic)}`);
+    return paginaIframe(res, `${BASE}?pase=${encodeURIComponent(comercio)}&lic=${encodeURIComponent(lic)}`);
   }
 
   // /admin/{parametro}    ->  ?admin=true&lic={licencia}
@@ -61,7 +84,7 @@ module.exports = async (req, res) => {
       const t = (await r.text()).trim();
       if (t && !t.startsWith("<")) lic = t;
     } catch (err) {}
-    return res.redirect(302, `${BASE}?${modo}=true&lic=${encodeURIComponent(lic)}`);
+    return paginaIframe(res, `${BASE}?${modo}=true&lic=${encodeURIComponent(lic)}`);
   }
 
   res.status(404).send("No encontrado");
