@@ -20,15 +20,24 @@ async function obtenerBase() {
   return m[0];
 }
 
+// Ícono por defecto de la pestaña (el mismo que usa el Apps Script en FAVICON_URL_).
+const FAVICON = "https://cdn-icons-png.flaticon.com/128/7436/7436980.png";
+
+// Título por defecto de la pestaña según el módulo (después la página interna lo cambia por el nombre del evento).
+const TITULOS = { pase: "Pase", grupo: "Pase grupal", admin: "Chronos · Administración", escaner: "Chronos · Puerta" };
+
 // Devuelve una página a pantalla completa con la app dentro de un iframe.
 // "camera" es necesario para que el escáner de QR pueda usar la cámara dentro del iframe.
-function paginaIframe(res, destino) {
+// El link queda fijo (el iframe no cambia la barra de direcciones); el título y el ícono de la pestaña
+// los actualiza la página interna con postMessage ({ chronos: "pestana", titulo, icono }).
+function paginaIframe(res, destino, titulo) {
   const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chronos</title>
+  <title>${titulo || "Chronos"}</title>
+  <link rel="icon" id="ico" href="${FAVICON}">
   <style>
     html, body { margin:0; height:100%; overflow:hidden; }
     iframe { width:100%; height:100%; border:0; display:block; }
@@ -36,6 +45,17 @@ function paginaIframe(res, destino) {
 </head>
 <body>
   <iframe src="${destino.replace(/"/g, "&quot;")}" allow="camera *; microphone *; clipboard-write; clipboard-read; fullscreen"></iframe>
+  <script>
+    // Solo se aceptan mensajes de Google (donde corre el Apps Script). Título como texto; ícono solo https o imagen en base64.
+    window.addEventListener("message", function (e) {
+      if (!/^https:[/][/]([a-z0-9-]+[.])*(googleusercontent|google)[.]com$/i.test(e.origin)) return;
+      var d = e.data;
+      if (!d || d.chronos !== "pestana") return;
+      if (typeof d.titulo === "string" && d.titulo.trim()) document.title = d.titulo.trim().slice(0, 80);
+      if (typeof d.icono === "string" && /^(https:[/][/]|data:image[/](png|jpeg|webp|gif);base64,)/i.test(d.icono) && d.icono.length < 300000)
+        document.getElementById("ico").setAttribute("href", d.icono);
+    });
+  </script>
 </body>
 </html>`;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -72,7 +92,7 @@ module.exports = async (req, res) => {
         if (t && !t.startsWith("<")) lic = t;
       } catch (err) {}
     }
-    return paginaIframe(res, `${BASE}?${modo}=${encodeURIComponent(comercio)}&lic=${encodeURIComponent(lic)}`);
+    return paginaIframe(res, `${BASE}?${modo}=${encodeURIComponent(comercio)}&lic=${encodeURIComponent(lic)}`, TITULOS[modo]);
   }
 
   // /admin/{parametro}    ->  ?admin=true&lic={licencia}
@@ -86,7 +106,7 @@ module.exports = async (req, res) => {
       const t = (await r.text()).trim();
       if (t && !t.startsWith("<")) lic = t;
     } catch (err) {}
-    return paginaIframe(res, `${BASE}?${modo}=true&lic=${encodeURIComponent(lic)}`);
+    return paginaIframe(res, `${BASE}?${modo}=true&lic=${encodeURIComponent(lic)}`, TITULOS[modo]);
   }
 
   res.status(404).send("No encontrado");
