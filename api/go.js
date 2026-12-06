@@ -57,10 +57,12 @@ module.exports = async (req, res) => {
     return res.status(500).send("No se pudo leer el enlace de la hoja Link");
   }
 
-  // /pase/{token}  ->  ?pase={token}&lic={licencia encontrada por el token}
+  // /pase/{token}             ->  ?pase={token}&lic={licencia encontrada por el token}
   // /pase/{token}/{licencia}  ->  ?pase={token}&lic={licencia}   (si ya se conoce la licencia)
+  // /grupo/{token}            ->  ?grupo={token}&lic={licencia encontrada por el token}   (PASES GRUPALES)
+  // /grupo/{token}/{licencia} ->  ?grupo={token}&lic={licencia}
   // Si viene solo el token, el Apps Script busca a qué licencia pertenece (columna D de eventos_data).
-  if (modo === "pase") {
+  if (modo === "pase" || modo === "grupo") {
     let lic = extra;
     if (!lic) {
       lic = comercio; // si no se puede resolver, se usa el parámetro tal cual
@@ -70,7 +72,7 @@ module.exports = async (req, res) => {
         if (t && !t.startsWith("<")) lic = t;
       } catch (err) {}
     }
-    return paginaIframe(res, `${BASE}?pase=${encodeURIComponent(comercio)}&lic=${encodeURIComponent(lic)}`);
+    return paginaIframe(res, `${BASE}?${modo}=${encodeURIComponent(comercio)}&lic=${encodeURIComponent(lic)}`);
   }
 
   // /admin/{parametro}    ->  ?admin=true&lic={licencia}
