@@ -21,7 +21,7 @@ async function obtenerBase() {
 }
 
 // Ícono por defecto de la pestaña (el mismo que usa el Apps Script en FAVICON_URL_).
-const FAVICON = "https://cdn-icons-png.flaticon.com/128/7436/7436980.png";
+const FAVICON = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS141jjFKDf9ymKGQ8hNajc4JhxTY_5z7tImQU78TDMXg&s=10";
 
 // Título por defecto de la pestaña según el módulo (después la página interna lo cambia por el nombre del evento).
 const TITULOS = { pase: "Pase", grupo: "Pase grupal", admin: "Chronos · Administración", escaner: "Chronos · Puerta" };
